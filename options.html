@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Auditor — Options</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 0 0 40px;
+    }
+
+    header {
+      background: #16213e;
+      padding: 16px 32px;
+      border-bottom: 2px solid #e94560;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #e94560;
+    }
+
+    header p {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    main {
+      max-width: 700px;
+      margin: 32px auto;
+      padding: 0 24px;
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 24px;
+      border: 1px solid #0f3460;
+    }
+
+    .card h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #7ecfff;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #0f3460;
+    }
+
+    .filter-group { margin-bottom: 16px; }
+
+    .filter-group label.group-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .filter-group .hint {
+      font-size: 11px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    textarea, input[type="text"], input[type="number"] {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #0f3460;
+      border-radius: 4px;
+      color: #e0e0e0;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: 'Courier New', monospace;
+      resize: vertical;
+    }
+
+    textarea:focus, input[type="text"]:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: #e94560;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .checkbox-group label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .checkbox-group input[type="checkbox"] { accent-color: #e94560; }
+
+    .toggle-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      accent-color: #e94560;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .toggle-row div { flex: 1; }
+    .toggle-row .label { font-size: 13px; font-weight: 500; cursor: pointer; }
+    .toggle-row .desc  { font-size: 11px; color: #666; margin-top: 2px; }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:hover { opacity: 0.85; }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    #btn-save    { background: #e94560; color: #fff; }
+    #btn-reset   { background: #0f3460; color: #ffaa55; }
+    #btn-history { background: #0f3460; color: #c3a1ff; }
+
+    #msg {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #27ae60;
+      min-height: 20px;
+    }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid #0f3460;
+      margin: 16px 0;
+    }
+
+    .size-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .size-row input { flex: 1; }
+    .size-row .unit { color: #888; font-size: 12px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Network Auditor — Options</h1>
+  <p>Configure default capture settings. These are applied when starting a new capture session.</p>
+</header>
+
+<main>
+
+  <div class="card">
+    <h2>URL &amp; Domain Filters</h2>
+
+    <div class="filter-group">
+      <label class="group-label">Domains to capture</label>
+      <textarea id="f-domains" rows="3" placeholder="example.com&#10;api.example.com"></textarea>
+      <p class="hint">Leave empty to capture all domains. One domain per line (or comma-separated).</p>
+    </div>
+
+    <div class="filter-group">
+      <label class="group-label">URL allowlist (must contain)</label>
+      <textarea id="f-url-allowlist" rows="3" placeholder="/api/&#10;/v2/"></textarea>
+      <p class="hint">Only capture requests whose URL contains one of these strings.</p>
+    </div>
+
+    <div class="filter-group">
+      <label class="group-label">URL blocklist (skip if contains)</label>
+      <textarea id="f-url-blocklist" rows="3" placeholder="/health&#10;/favicon.ico"></textarea>
+      <p class="hint">Skip requests whose URL contains any of these strings.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Request Filters</h2>
+
+    <div class="filter-group">
+      <label class="group-label">HTTP Methods</label>
+      <div class="checkbox-group" id="f-methods">
+        <label><input type="checkbox" value="GET"     checked> GET</label>
+        <label><input type="checkbox" value="POST"    checked> POST</label>
+        <label><input type="checkbox" value="PUT"     checked> PUT</label>
+        <label><input type="checkbox" value="DELETE"  checked> DELETE</label>
+        <label><input type="checkbox" value="PATCH"   checked> PATCH</label>
+        <label><input type="checkbox" value="OPTIONS" checked> OPTIONS</label>
+        <label><input type="checkbox" value="HEAD">   HEAD</label>
+      </div>
+    </div>
+
+    <hr class="section-divider">
+
+    <div class="filter-group">
+      <label class="group-label">Status code ranges</label>
+      <div class="checkbox-group" id="f-status">
+        <label><input type="checkbox" value="2xx" checked> 2xx (Success)</label>
+        <label><input type="checkbox" value="3xx" checked> 3xx (Redirect)</label>
+        <label><input type="checkbox" value="4xx" checked> 4xx (Client Error)</label>
+        <label><input type="checkbox" value="5xx" checked> 5xx (Server Error)</label>
+      </div>
+    </div>
+
+    <hr class="section-divider">
+
+    <div class="filter-group">
+      <label class="group-label">Resource / MIME types</label>
+      <div class="checkbox-group" id="f-types">
+        <label><input type="checkbox" value="json">       JSON</label>
+        <label><input type="checkbox" value="html">       HTML</label>
+        <label><input type="checkbox" value="script">     Script</label>
+        <label><input type="checkbox" value="stylesheet"> CSS</label>
+        <label><input type="checkbox" value="xhr">        XHR</label>
+        <label><input type="checkbox" value="fetch">      Fetch</label>
+        <label><input type="checkbox" value="image">      Image</label>
+        <label><input type="checkbox" value="font">       Font</label>
+        <label><input type="checkbox" value="media">      Media</label>
+        <label><input type="checkbox" value="wasm">       WASM</label>
+      </div>
+      <p class="hint">Leave all unchecked to capture all types.</p>
+    </div>
+
+    <hr class="section-divider">
+
+    <div class="filter-group">
+      <label class="group-label">Max response body size</label>
+      <div class="size-row">
+        <input type="number" id="f-max-size" value="1048576" min="0" step="1024" />
+        <span class="unit">bytes (0 = unlimited)</span>
+      </div>
+      <p class="hint">Responses larger than this (via Content-Length) will be skipped. Default: 1 MB.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Privacy &amp; Body Capture</h2>
+
+    <div class="toggle-row">
+      <input type="checkbox" id="f-mask" checked>
+      <div>
+        <div class="label"><label for="f-mask">Mask sensitive headers &amp; query params</label></div>
+        <div class="desc">Replaces Authorization, Cookie, token, api_key, etc. with "***"</div>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <input type="checkbox" id="f-capture-body">
+      <div>
+        <div class="label"><label for="f-capture-body">Capture request body</label></div>
+        <div class="desc">Stores POST/PUT/PATCH request payloads (may contain sensitive data)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Save / Reset</h2>
+    <div class="actions">
+      <button id="btn-save">Save as Default</button>
+      <button id="btn-reset">Reset to Defaults</button>
+      <button id="btn-history">Open History</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+</main>
+
+<script src="options.js"></script>
+</body>
+</html>

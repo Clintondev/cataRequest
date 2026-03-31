@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Auditor — History</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #16213e;
+      padding: 12px 20px;
+      border-bottom: 2px solid #e94560;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    header h1 { font-size: 16px; font-weight: 700; color: #e94560; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    select, input[type="text"] {
+      background: #1a1a2e;
+      border: 1px solid #0f3460;
+      border-radius: 4px;
+      color: #e0e0e0;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: #e94560;
+    }
+
+    #url-search { flex: 1; min-width: 160px; }
+
+    button {
+      border: none;
+      border-radius: 4px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:not(:disabled):hover { opacity: 0.85; }
+
+    #btn-refresh         { background: #0f3460; color: #7ecfff; }
+    #btn-export          { background: #0f3460; color: #88cc88; }
+    #btn-export-grouped  { background: #0f3460; color: #88ddff; }
+    #btn-clear           { background: #0f3460; color: #ffaa55; }
+
+    .content {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Table panel */
+    .table-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .table-wrapper {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #16213e;
+    }
+
+    thead th {
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 600;
+      color: #7ecfff;
+      border-bottom: 1px solid #0f3460;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #0f346033;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    tbody tr:hover   { background: #0f3460; }
+    tbody tr.active  { background: #0f3460; border-left: 3px solid #e94560; }
+
+    tbody td {
+      padding: 6px 10px;
+      vertical-align: middle;
+      max-width: 0;
+    }
+
+    .col-time     { width: 120px; white-space: nowrap; color: #888; }
+    .col-method   { width: 60px;  }
+    .col-status   { width: 52px;  font-weight: 600; }
+    .col-mime     { width: 120px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .col-size     { width: 70px;  text-align: right; color: #888; white-space: nowrap; }
+    .col-url      { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Courier New', monospace; }
+
+    .method-get     { color: #27ae60; }
+    .method-post    { color: #e67e22; }
+    .method-put     { color: #3498db; }
+    .method-delete  { color: #e74c3c; }
+    .method-patch   { color: #9b59b6; }
+    .method-options { color: #888; }
+
+    .status-2xx { color: #27ae60; }
+    .status-3xx { color: #3498db; }
+    .status-4xx { color: #e67e22; }
+    .status-5xx { color: #e74c3c; }
+    .status-0   { color: #888; }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-top: 1px solid #0f3460;
+      background: #16213e;
+    }
+
+    .pagination button { background: #0f3460; color: #e0e0e0; }
+    .pagination button.active-page { background: #e94560; color: #fff; }
+
+    #page-info { flex: 1; text-align: center; font-size: 11px; color: #888; }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: #555;
+      gap: 8px;
+    }
+
+    .empty-state .icon { font-size: 40px; }
+
+    /* Detail panel */
+    .detail-panel {
+      width: 420px;
+      background: #16213e;
+      border-left: 1px solid #0f3460;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      position: fixed;
+      top: 60px;
+      right: 0;
+      bottom: 0;
+      z-index: 100;
+    }
+
+    .detail-panel.open {
+      display: flex;
+    }
+    
+    /* Quando o painel está aberto, dar espaço para ele */
+    body.detail-open .table-panel {
+      margin-right: 420px;
+    }
+
+    .detail-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid #0f3460;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .detail-header h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #7ecfff;
+      flex: 1;
+    }
+
+    #btn-close-detail {
+      background: none;
+      color: #888;
+      padding: 2px 6px;
+      font-size: 16px;
+    }
+
+    #btn-close-detail:hover { color: #e94560; }
+
+    .detail-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .detail-section { margin-bottom: 16px; }
+
+    .detail-section h4 {
+      font-size: 11px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .detail-url {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: #e0e0e0;
+      word-break: break-all;
+      background: #1a1a2e;
+      border-radius: 4px;
+      padding: 8px;
+    }
+
+    .headers-table {
+      width: 100%;
+      font-size: 11px;
+      border-collapse: collapse;
+    }
+
+    .headers-table td {
+      padding: 3px 6px;
+      vertical-align: top;
+      border-bottom: 1px solid #0f346033;
+    }
+
+    .headers-table .hname {
+      color: #7ecfff;
+      white-space: nowrap;
+      font-weight: 600;
+      width: 40%;
+    }
+
+    .headers-table .hvalue {
+      color: #ccc;
+      word-break: break-all;
+    }
+
+    .body-pre {
+      background: #1a1a2e;
+      border-radius: 4px;
+      padding: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: #ccc;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 12px;
+      font-size: 12px;
+    }
+
+    .meta-grid .key   { color: #888; }
+    .meta-grid .value { color: #e0e0e0; }
+
+    #loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #1a1a2e88;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #e94560;
+      z-index: 999;
+    }
+
+    #loading-overlay.visible { display: flex; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Network Auditor — History</h1>
+  <div class="toolbar">
+    <select id="session-select">
+      <option value="">— Select session —</option>
+    </select>
+    <input type="text" id="url-search" placeholder="Filter by URL…" />
+    <select id="sort-order" style="min-width: 120px;">
+      <option value="desc">Newest first</option>
+      <option value="asc">Oldest first</option>
+    </select>
+    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+      <input type="checkbox" id="hide-duplicates" style="cursor: pointer;" />
+      <span style="font-size: 12px;">Hide duplicates</span>
+    </label>
+    <button id="btn-refresh">Refresh</button>
+    <button id="btn-export"         disabled>Export JSON</button>
+    <button id="btn-export-grouped" disabled>Export ZIP</button>
+    <button id="btn-clear"          disabled>Clear</button>
+  </div>
+</header>
+
+<div class="content">
+  <div class="table-panel">
+    <div class="table-wrapper">
+      <table id="records-table">
+        <thead>
+          <tr>
+            <th class="col-time">Time</th>
+            <th class="col-method">Method</th>
+            <th class="col-status">Status</th>
+            <th class="col-mime">MIME</th>
+            <th class="col-size">Size</th>
+            <th>URL</th>
+          </tr>
+        </thead>
+        <tbody id="records-body">
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <div class="icon">📭</div>
+                <div>Select a session to view records</div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <button id="btn-prev" disabled>← Prev</button>
+      <span id="page-info">—</span>
+      <button id="btn-next" disabled>Next →</button>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-header">
+      <h3>Request Detail</h3>
+      <button id="btn-close-detail">✕</button>
+    </div>
+    <div class="detail-body" id="detail-body">
+    </div>
+  </div>
+</div>
+
+<div id="loading-overlay">Loading…</div>
+
+<script src="history.js"></script>
+</body>
+</html>

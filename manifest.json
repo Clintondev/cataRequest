@@ -1,0 +1,23 @@
+{
+  "name": "Network Auditor",
+  "version": "1.0.0",
+  "manifest_version": 3,
+  "description": "Capture, inspect, and export network requests for any tab.",
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "permissions": ["debugger", "storage", "downloads", "tabs", "offscreen", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Network Auditor"
+  },
+  "options_page": "options.html",
+  "web_accessible_resources": [
+    {
+      "resources": ["history.html", "offscreen.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
